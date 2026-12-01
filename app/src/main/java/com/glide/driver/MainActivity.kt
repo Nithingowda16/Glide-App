@@ -2,9 +2,11 @@ package com.glide.driver
 
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,13 +37,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.googlefonts.GoogleFont
+import androidx.compose.ui.text.googlefonts.GoogleFont.Provider
+import androidx.compose.ui.text.googlefonts.R as GoogleFontR
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,38 @@ private val Blue = Color(0xFF1769E0)
 private val CanvasColor = Color(0xFFF4F6F8)
 private val Green = Color(0xFF18845B)
 private val Line = Color(0xFFE8ECF0)
+private val GoogleFontsProvider = Provider(
+    providerAuthority = "com.google.android.gms.fonts",
+    providerPackage = "com.google.android.gms",
+    certificates = GoogleFontR.array.com_google_android_gms_fonts_certs
+)
+private val GlideFont = FontFamily(
+    Font(googleFont = GoogleFont("Nunito Sans"), fontProvider = GoogleFontsProvider, weight = FontWeight.W400),
+    Font(googleFont = GoogleFont("Nunito Sans"), fontProvider = GoogleFontsProvider, weight = FontWeight.W500),
+    Font(googleFont = GoogleFont("Nunito Sans"), fontProvider = GoogleFontsProvider, weight = FontWeight.W600),
+    Font(googleFont = GoogleFont("Nunito Sans"), fontProvider = GoogleFontsProvider, weight = FontWeight.W700),
+    Font(googleFont = GoogleFont("Nunito Sans"), fontProvider = GoogleFontsProvider, weight = FontWeight.W800)
+)
+private val GlideTypography = run {
+    val base = Typography()
+    Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = GlideFont),
+        displayMedium = base.displayMedium.copy(fontFamily = GlideFont),
+        displaySmall = base.displaySmall.copy(fontFamily = GlideFont),
+        headlineLarge = base.headlineLarge.copy(fontFamily = GlideFont),
+        headlineMedium = base.headlineMedium.copy(fontFamily = GlideFont),
+        headlineSmall = base.headlineSmall.copy(fontFamily = GlideFont),
+        titleLarge = base.titleLarge.copy(fontFamily = GlideFont),
+        titleMedium = base.titleMedium.copy(fontFamily = GlideFont),
+        titleSmall = base.titleSmall.copy(fontFamily = GlideFont),
+        bodyLarge = base.bodyLarge.copy(fontFamily = GlideFont),
+        bodyMedium = base.bodyMedium.copy(fontFamily = GlideFont),
+        bodySmall = base.bodySmall.copy(fontFamily = GlideFont),
+        labelLarge = base.labelLarge.copy(fontFamily = GlideFont),
+        labelMedium = base.labelMedium.copy(fontFamily = GlideFont),
+        labelSmall = base.labelSmall.copy(fontFamily = GlideFont)
+    )
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,7 +126,7 @@ private fun GlideDriverApp() {
 
     MaterialTheme(
         colorScheme = lightColorScheme(primary = Blue, background = CanvasColor, surface = Color.White, onSurface = Ink),
-        typography = Typography()
+        typography = GlideTypography
     ) {
         val inFlow = page != Page.Main
         Scaffold(
@@ -226,7 +261,7 @@ private fun HomeScreen(duty: Boolean, onDuty: () -> Unit, notifications: () -> U
             }
         }
         SectionHeading("Drive preview", "Design preview")
-        MapPreview(Modifier.fillMaxWidth().height(178.dp))
+        LeafletMap(Modifier.fillMaxWidth().height(178.dp), showRoute = true)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton("Preview booking", previewBooking, Modifier.weight(1f))
             SecondaryButton("Safety center", safety, Modifier.weight(1f))
@@ -303,7 +338,7 @@ private fun MapFlowScreen(title: String, eta: String, distance: String, destinat
             Column(Modifier.weight(1f)) { Text(title, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold); Text("Driving preview · not live navigation", color = Muted, fontSize = 12.sp) }
             StatusPill("PREVIEW", Blue)
         }
-        MapPreview(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)))
+        LeafletMap(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(26.dp)), showRoute = true)
         SurfaceCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(eta, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("$distance remaining", color = Muted, fontSize = 13.sp) }
@@ -628,21 +663,45 @@ private fun EarningsChart() {
 }
 
 @Composable
-private fun MapPreview(modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFFE6EBE7))) {
-        Canvas(Modifier.fillMaxSize()) {
-            val road = Color(0xFFD5DCD7)
-            listOf(.18f, .38f, .66f, .83f).forEach { y -> drawLine(road, Offset(0f, size.height * y), Offset(size.width, size.height * (y + .05f)), strokeWidth = 10f) }
-            listOf(.24f, .52f, .76f).forEach { x -> drawLine(Color.White, Offset(size.width * x, 0f), Offset(size.width * (x + .08f), size.height), strokeWidth = 8f) }
-            val route = Path().apply { moveTo(size.width * .19f, size.height * .78f); cubicTo(size.width * .3f, size.height * .63f, size.width * .3f, size.height * .34f, size.width * .57f, size.height * .44f); cubicTo(size.width * .73f, size.height * .51f, size.width * .71f, size.height * .26f, size.width * .84f, size.height * .18f) }
-            drawPath(route, Blue, style = Stroke(width = 9f, cap = StrokeCap.Round))
-            drawCircle(Color(0xFF2B79ED), radius = 13f, center = Offset(size.width * .19f, size.height * .78f))
-            drawCircle(Color.White, radius = 5f, center = Offset(size.width * .19f, size.height * .78f))
-            drawCircle(Color(0xFF18845B), radius = 11f, center = Offset(size.width * .84f, size.height * .18f))
+private fun LeafletMap(modifier: Modifier = Modifier, showRoute: Boolean) {
+    val html = remember(showRoute) { leafletPreviewHtml(showRoute) }
+    AndroidView(
+        modifier = modifier.clip(RoundedCornerShape(26.dp)),
+        factory = { context ->
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                webViewClient = WebViewClient()
+                setBackgroundColor(android.graphics.Color.rgb(238, 242, 238))
+                loadDataWithBaseURL("https://glide-preview.local/", html, "text/html", "UTF-8", null)
+            }
         }
-        Surface(color = Color.White.copy(alpha = .92f), shape = RoundedCornerShape(99.dp), modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) { Text("MAP DESIGN PREVIEW", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) }
-        Surface(color = Color.White, shape = RoundedCornerShape(99.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)) { Icon(Icons.Default.LocationOn, null, tint = Blue, modifier = Modifier.padding(8.dp).size(19.dp)) }
-    }
+    )
+}
+
+private fun leafletPreviewHtml(showRoute: Boolean): String {
+    val routeJs = if (showRoute) """
+        const points = [[12.8393,77.6770],[12.8580,77.6640],[12.8840,77.6500],[12.9200,77.6400],[12.9698,77.7500]];
+        L.polyline(points,{color:'#1769e0',weight:5,opacity:.9,lineCap:'round'}).addTo(map);
+        L.marker(points[0],{icon:pin('#1769e0','•')}).addTo(map);
+        L.marker(points[points.length-1],{icon:pin('#18845b','•')}).addTo(map);
+        map.fitBounds(points,{padding:[32,32]});
+    """ else """
+        L.circleMarker([12.9716,77.5946],{radius:8,color:'#fff',weight:3,fillColor:'#1769e0',fillOpacity:1}).addTo(map);
+    """
+    return """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+      <style>html,body,#map{height:100%;width:100%;margin:0;background:#eef2ee;font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:9px!important}.leaflet-control-zoom a{color:#18212b!important}.pin{width:24px;height:24px;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px #0003;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold}.leaflet-container{background:#eef2ee}</style>
+      </head><body><div id="map" aria-label="Leaflet map design preview"></div>
+      <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+      <script>const map=L.map('map',{zoomControl:false,scrollWheelZoom:false}).setView([12.9716,77.5946],12);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+      L.control.zoom({position:'bottomright'}).addTo(map);
+      function pin(color,label){return L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'">'+label+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}
+      $routeJs
+      L.control.attribution({prefix:'Leaflet'}).addTo(map);</script></body></html>"""
 }
 
 @Composable
@@ -652,14 +711,14 @@ private fun ScreenScroll(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
         Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
 
 @Composable
 private fun PrimaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true, destructive: Boolean = false) {
-    Button(onClick, modifier = Modifier.fillMaxWidth().height(54.dp), enabled = enabled, shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = if (destructive) Color(0xFFC43E3E) else Blue), elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)) { Text(label, fontWeight = FontWeight.Bold, letterSpacing = .4.sp) }
+    Button(onClick, modifier = Modifier.fillMaxWidth().height(56.dp), enabled = enabled, shape = RoundedCornerShape(19.dp), colors = ButtonDefaults.buttonColors(containerColor = if (destructive) Color(0xFFC43E3E) else Blue), elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)) { Text(label, fontWeight = FontWeight.Bold, letterSpacing = .4.sp) }
 }
 
 @Composable
