@@ -6,6 +6,8 @@ The UI uses Nunito Sans from Google Fonts through Compose's downloadable font su
 
 ## Preview
 
+For a quick, tap-through preview of the whole driver journey, open [`preview/index.html`](preview/index.html) in a desktop browser. It includes the onboarding, login, trip lifecycle, summary and main tabs. Google Fonts and Leaflet map tiles need an internet connection. This browser preview is separate from the Android app source.
+
 Open this repository in Android Studio with JDK 17 and Android SDK Platform 35 installed. Sync Gradle and run the `app` configuration on an emulator or Android device. The launch screen is Home. Use **Preview booking** to walk through the local trip flow. In Profile, use **Preview login flow** to open login, OTP and face verification designs.
 
 This environment has no detected Java, Gradle or Android SDK tools, so the app could not be built or launched here. No APK or device screenshots were generated.
